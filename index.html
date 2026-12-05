@@ -1015,10 +1015,10 @@ function pMin(p,n){if(/boxsack/i.test(String(n||'')))return p||'30 s';return(!p|
 /* ---------- Erinnerungen über einen Apple-Kurzbefehl („Planer Erinnerung“) ---------- */
 const SC_NAME='Planer Erinnerung';
 function remText(it,k,lead){const s=toMin(it.start);if(s==null)return null;const d=new Date(k+'T00:00:00');d.setMinutes(s-lead);
-  const dt=`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const dt=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   return{title:`${it.title||TYPES[it.type]||'Termin'}`,dt}}
 function remGo(it,k){const lead=Number(settings.remLead||15);const r=remText(it,k,lead);if(!r){toast('Der Termin braucht eine Startzeit');return}
-  const url=`shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}&input=text&text=${encodeURIComponent(r.title+' · '+r.dt)}`;
+  const url=`shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}&input=text&text=${encodeURIComponent(r.title+' '+r.dt)}`;
   closeSheet();toast('Erinnerung '+r.dt.slice(-5)+' wird angelegt …');setTimeout(()=>{location.href=url},250)}
 function remOpen(id){const it=find(id);if(!it)return;const k=curKey();
   if(settings.scOk){remGo(it,k);return}
