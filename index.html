@@ -187,6 +187,7 @@ h3{font-size:22px;margin:28px 0 8px;letter-spacing:-.01em}
 .tabs a.on{opacity:1;color:var(--acc);background:rgba(0,122,255,.12)}
 </style>
 <nav class="tabs" aria-label="Bereiche">
+  <span class="tabpill" aria-hidden="true"></span>
   <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 1.5a1.2 1.2 0 0 1 1.2 1.2V4h7.6V2.7a1.2 1.2 0 1 1 2.4 0V4H19a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h.8V2.7A1.2 1.2 0 0 1 7 1.5zM4.4 9.6V19c0 .4.3.6.6.6h14c.3 0 .6-.2.6-.6V9.6H4.4z"/><rect x="6.2" y="11.6" width="3" height="2.6" rx=".7"/><rect x="10.5" y="11.6" width="3" height="2.6" rx=".7"/><rect x="14.8" y="11.6" width="3" height="2.6" rx=".7"/><rect x="6.2" y="15.6" width="3" height="2.6" rx=".7"/><rect x="10.5" y="15.6" width="3" height="2.6" rx=".7"/></svg>Plan</a>
   <a href="#schule" data-tab="schule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8.8 8.4 12 14l8.6-4.3v5.8a1.2 1.2 0 0 0 2.4 0V8.4z"/><path d="M5 12.3v3.9c0 1.9 3.1 3.9 7 3.9s7-2 7-3.9v-3.9l-7 3.5z"/></svg>Schule</a>
   <a href="#sport" data-tab="sport"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x=".8" y="9" width="3.2" height="6" rx="1.3"/><rect x="4.6" y="5.5" width="4.2" height="13" rx="1.8"/><rect x="8.4" y="10.7" width="7.2" height="2.6" rx=".6"/><rect x="15.2" y="5.5" width="4.2" height="13" rx="1.8"/><rect x="20" y="9" width="3.2" height="6" rx="1.3"/></svg>Sport</a>
@@ -556,6 +557,20 @@ input,select,textarea{background:#f2f2f7;color:#000;border-color:transparent}
 .tabs a svg{width:27px!important;height:27px!important;fill:currentColor!important;stroke:none!important}
 .tabs a.on{color:#3478f6!important;background:rgba(120,120,128,.13)!important;box-shadow:none!important}
 .tabs a.on svg{fill:#3478f6!important;stroke:none!important}
+</style>
+<style>
+.tabs{overflow:visible!important;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.tabs a{-webkit-user-drag:none;-webkit-touch-callout:none}
+.tabs a{position:relative;z-index:1}
+.tabs a.on{background:transparent!important}
+.tabpill{position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:32px;background:rgba(120,120,128,.13);z-index:0;pointer-events:none;
+ transition:transform .42s cubic-bezier(.28,1.35,.5,1),width .3s ease,background .2s,box-shadow .2s,border-color .2s;border:1px solid transparent}
+.tabpill.glass{z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.12));
+ -webkit-backdrop-filter:saturate(190%) brightness(1.08) contrast(1.05);backdrop-filter:saturate(190%) brightness(1.08) contrast(1.05);
+ border-color:rgba(255,255,255,.95);box-shadow:0 10px 26px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.1),inset 0 1.5px 1px rgba(255,255,255,1),inset 0 -3px 8px rgba(0,0,0,.07),inset 0 0 14px rgba(255,255,255,.35);
+ transition:transform .22s cubic-bezier(.3,1.4,.5,1),width .2s,background .15s,box-shadow .15s}
+.tabpill.drag{transition:width .2s,background .15s,box-shadow .15s}
+.tabs a.hov{color:#3478f6!important}.tabs a.hov svg{fill:#3478f6!important}
+.tabs:has(.tabpill.glass) a.on:not(.hov){color:#000!important}.tabs:has(.tabpill.glass) a.on:not(.hov) svg{fill:#000!important}
 </style>
 <script>
 /* ---------- Eigenständige Version: Speicher auf dem Gerät, Hockey aus hockey.json ---------- */
@@ -978,6 +993,30 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^=pk]')
   else if(a==='pkDone')pickDone();
   else if(a==='pkOwn'){const c=pickCtx;pickCtx=null;openExEdit(c.id,-1)}});
 
+/* ---------- Untere Leiste: Kapsel zum Verschieben (Liquid Glass nur beim Drücken) ---------- */
+const TABS=$('.tabs'),PILL=TABS&&TABS.querySelector('.tabpill');
+function tabEls(){return[...TABS.querySelectorAll('a[data-tab]')]}
+function pillPlace(i,instant){const a=tabEls()[i];if(!a||!PILL)return;const r=a.getBoundingClientRect(),n=TABS.getBoundingClientRect();
+  if(instant)PILL.style.transition='none';PILL.style.width=r.width+'px';PILL.style.transform=`translateX(${r.left-n.left}px)`;if(instant){PILL.offsetWidth;PILL.style.transition=''}}
+function pillSync(instant){const i=tabEls().findIndex(a=>a.classList.contains('on'));if(i>=0)pillPlace(i,instant)}
+window.addEventListener('resize',()=>pillSync(true));requestAnimationFrame(()=>pillSync(true));setTimeout(()=>pillSync(true),300);
+let tp=null;
+if(TABS&&PILL){
+  TABS.addEventListener('pointerdown',e=>{const n=TABS.getBoundingClientRect(),tabs=tabEls(),w=tabs[0].getBoundingClientRect().width;
+    tp={id:e.pointerId,x0:e.clientX,moved:false,w,n,start:tabs.findIndex(a=>a.contains(e.target))};try{TABS.setPointerCapture(e.pointerId)}catch(_){}
+    PILL.classList.add('glass');tpMove(e.clientX)});
+  const tpMove=x=>{if(!tp)return;const n=tp.n,left=Math.max(n.left+6,Math.min(n.right-6-tp.w,x-tp.w/2))-n.left;
+    tp.left=left;PILL.style.width=tp.w+'px';PILL.style.transform=`translateX(${left}px) scale(1.12,1.1)`;
+    const tabs=tabEls(),c=left+tp.w/2;tabs.forEach(a=>{const r=a.getBoundingClientRect(),m=r.left-n.left+r.width/2;a.classList.toggle('hov',Math.abs(m-c)<r.width/2)})};
+  TABS.addEventListener('pointermove',e=>{if(!tp||e.pointerId!==tp.id)return;if(Math.abs(e.clientX-tp.x0)>6)tp.moved=true;PILL.classList.add('drag');tpMove(e.clientX)});
+  const tpEnd=e=>{if(!tp)return;const n=tp.n,tabs=tabEls();let i=tp.start;
+    if(tp.moved||i<0){const m=(tp.left||0)+tp.w/2;let best=0,bd=1e9;tabs.forEach((a,j)=>{const r=a.getBoundingClientRect(),d=Math.abs(r.left-n.left+r.width/2-m);if(d<bd){bd=d;best=j}});i=best}
+    tp=null;PILL.classList.remove('drag','glass');tabs.forEach(a=>a.classList.remove('hov'));pillPlace(i);
+    const t=tabs[i].dataset.tab;if(location.hash!=='#'+t)location.hash=t;else pillSync()};
+  TABS.addEventListener('pointerup',tpEnd);TABS.addEventListener('pointercancel',tpEnd);
+  TABS.addEventListener('click',e=>{if(e.target.closest('a[data-tab]'))e.preventDefault()});
+  TABS.addEventListener('dragstart',e=>e.preventDefault());TABS.querySelectorAll('a').forEach(a=>a.setAttribute('draggable','false'));TABS.addEventListener('contextmenu',e=>e.preventDefault());
+}
 /* ---------- Muskel-Balance: Leisten beim Zusammenstellen ---------- */
 const BAL=[['brust','Brust',1],['latissimus','Rücken',1],['oberer_ruecken','Oberer Rücken',.8],['schultern','Schultern',.85],['bizeps','Bizeps',.6],['trizeps','Trizeps',.6],['unterer_ruecken','Unterer Rücken',.4]];
 const BAL_X={quadrizeps:'beine',beinbeuger:'beine',gesaess:'beine',adduktoren:'beine',waden:'beine',bauch:'rumpf',obliques:'rumpf'};
@@ -1484,7 +1523,7 @@ function slideToday(){const t=new Date();t.setHours(0,0,0,0);const d=Math.round(
 let swipedJust=false;
 document.addEventListener('click',e=>{if(swipedJust){e.stopPropagation();e.preventDefault();swipedJust=false}},true);
 let tx=null,ty=null,tt=0;
-document.addEventListener('touchstart',e=>{if(sliding||view!=='plan'||!$('#scrim').hidden||e.target.closest('[data-sw],input,select,textarea,.bar'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY;tt=Date.now()},{passive:true});
+document.addEventListener('touchstart',e=>{if(sliding||view!=='plan'||!$('#scrim').hidden||e.target.closest('[data-sw],input,select,textarea,.bar,.tabs'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY;tt=Date.now()},{passive:true});
 let txOn=false;
 document.addEventListener('touchmove',e=>{if(tx===null||sliding)return;if(dg&&dg.armed){tx=null;return}const dx=e.touches[0].clientX-tx,dy=e.touches[0].clientY-ty;
   if(!txOn){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3){txOn=true;ghostsBuild();tx+=dx>0?12:-12}else if(Math.abs(dy)>12){tx=null;return}else return}
@@ -1949,6 +1988,7 @@ function show(v){
   if(!['plan','schule','sport','profil'].includes(v))v='plan';view=v;
   for(const n of ['plan','schule','sport','profil'])document.getElementById('v'+n[0].toUpperCase()+n.slice(1)).hidden=n!==v;
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===v));
+  if(typeof pillSync==='function')pillSync();
   if(v==='schule')renderSchule();if(v==='sport')loadSport();if(v==='profil')renderProfil();
   window.scrollTo(0,0);
 }
