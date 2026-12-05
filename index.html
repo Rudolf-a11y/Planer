@@ -1026,9 +1026,9 @@ function remOpen(id){const it=find(id);if(!it)return;const k=curKey();
 <p class="note">Einmalig: Leg in der App <b>Kurzbefehle</b> einen Kurzbefehl an. Danach legt der Planer mit einem Tipp eine Erinnerung in deiner Erinnerungen-App an – mit Mitteilung zur richtigen Zeit.</p>
 <ol class="scsteps">
 <li>Kurzbefehle öffnen → oben rechts <b>+</b>. Oben den Namen genau auf <b>Planer Erinnerung</b> setzen.</li>
-<li>Aktion <b>„Erinnerung hinzufügen“</b> hinzufügen (Suche: „Erinnerung“). Ins Textfeld <b>Kurzbefehleingabe</b> setzen.</li>
-<li>Mit dem Pfeil die Aktion aufklappen, <b>Erinnern / Benachrichtigung</b> einschalten → <b>Zu einem Datum</b> → als Datum ebenfalls <b>Kurzbefehleingabe</b> wählen.</li>
-<li>Fertig. Falls oben „Empfange … Eingabe“ steht: <b>Text</b> erlauben.</li>
+<li>Aktion <b>„Neue Erinnerung hinzufügen“</b> hinzufügen (Suche: „Erinnerung“). Ins Titelfeld die Variable <b>Kurzbefehleingabe</b> setzen.</li>
+<li>Aktion mit dem Pfeil aufklappen → beim <b>Fälligkeitsdatum</b> ebenfalls <b>Kurzbefehleingabe</b> wählen (falls vorhanden: „Uhrzeit einbeziehen“ an).</li>
+<li>Oben „Empfange … Eingabe von <b>Nirgendwo</b>“ antippen → <b>Share-Sheet</b> an. „Wenn keine Eingabe vorhanden“ → <b>Nach Text fragen</b>. Fertig.</li>
 </ol>
 <label>Wie lange vorher erinnern?</label><select id="remLead">${[5,10,15,20,30,45,60].map(m=>`<option value="${m}" ${Number(settings.remLead||15)===m?'selected':''}>${m} Minuten</option>`).join('')}</select>
 <div class="acts"><button class="btn" data-act="close">Später</button><button class="btn main" data-act="remSetup" data-id="${esc(id)}">Ist eingerichtet – los</button></div>`)}
