@@ -513,6 +513,29 @@ input,select,textarea{background:#f2f2f7;color:#000;border-color:transparent}
 .btn.rem{width:100%;margin-top:14px;background:#f2f2f7;color:var(--acc);border:0}
 .scsteps{padding-left:20px;margin:10px 0 6px}.scsteps li{margin:0 0 8px;font-size:15px;line-height:1.4}
 </style>
+<style>
+.seg{display:flex;background:rgba(120,120,128,.12);border-radius:10px;padding:2px;margin:4px 0 14px}
+.seg button{flex:1;height:32px;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:600;color:#000}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.seg.small button{height:28px;font-size:13px}
+.devc{background:#f2f2f7;border-radius:20px;padding:14px 14px 8px;margin:10px 0}
+.devh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.devh b{font-size:16px;display:block}.devh .mini{display:block;font-size:12px;color:#8e8e93;margin-top:1px}
+.devv{text-align:right;flex:none}.devv b{font-size:24px;font-weight:700;line-height:1.1}.devv span{font-size:12px;color:#8e8e93}
+.dtr{display:inline-block;font-size:12px;font-weight:600;margin:4px 0 0}.dtr.gd{color:#248a3d}.dtr.bd{color:#c93400}.dtr.eq{color:#8e8e93}
+.dch{position:relative;margin-top:6px}.dch svg{display:block;width:100%;height:auto;touch-action:pan-y;overflow:visible}
+.dgl{stroke:rgba(60,60,67,.12);stroke-width:1}.dtx{font-size:10px;fill:#8e8e93;font-family:inherit}
+.dln{fill:none;stroke:#007aff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ddt{fill:#007aff;stroke:#f2f2f7;stroke-width:1.5}.dlast{fill:#007aff;stroke:#f2f2f7;stroke-width:2}
+.dcx{stroke:rgba(60,60,67,.35);stroke-width:1}.dcd{fill:#007aff;stroke:#fff;stroke-width:2}
+.dtip{position:absolute;top:-6px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:10px;padding:5px 9px;box-shadow:0 4px 14px rgba(0,0,0,.14);pointer-events:none;white-space:nowrap}
+.dtip b{display:block;font-size:14px}.dtip span{font-size:11px;color:#8e8e93}
+.devnone{font-size:13px;color:#8e8e93;margin:8px 0 6px}.devx{font-size:13px;color:#3c3c43;margin:2px 4px 8px}
+.dbars{display:flex;align-items:flex-end;gap:2px;height:130px;padding-top:8px;overflow-x:auto}
+.dbw{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:1;min-width:0}
+.dbw i{display:block;background:#007aff;border-radius:4px 4px 0 0}.dbv{font-size:11px;color:#3c3c43;margin-bottom:2px}.dbl{font-size:10px;color:#8e8e93;margin-top:3px}
+.dtbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.dtbl th,.dtbl td{padding:5px 3px;text-align:right;border-bottom:.5px solid rgba(60,60,67,.15)}.dtbl th:first-child,.dtbl td:first-child{text-align:left}.dtbl th{color:#8e8e93;font-weight:600}
+</style>
 <script>
 /* ---------- Eigenständige Version: Speicher auf dem Gerät, Hockey aus hockey.json ---------- */
 const LS='planer:';
@@ -614,6 +637,90 @@ function evBlock(x,n,Y){
   const act=own?(it.type==='kraft'&&Array.isArray(it.ex)?'workout':'edit'):it.type==='schule'?'schoolSubj':it.type==='nachhilfe'?'tutor':'info';
   return`<button class="ev t-${esc(it.type||'termin')} ${sm?'sm':''} ${it.off?'off':''} ${it.done?'done':''}" style="top:${Y(x.s)+1}px;height:${h}px;left:${left};width:${w}" data-act="${act}" data-id="${esc(it.id)}" data-n="${esc(it.title)}" data-k="${esc(curKey())}" ${own?`data-drag="${esc(it.id)}"`:''}>${prog}<b>${esc(it.title)}</b><span class="tt">${esc(it.start)}${it.end?'–'+esc(it.end):''}${it.off?' · entfällt':''}</span>${h>=62&&it.note?`<div class="sb">${esc(it.note)}</div>`:''}</button>`;
 }
+/* ---------- Profil → Entwicklung: Verlauf aller Check-in-Werte ---------- */
+let profTab='uebersicht',devRange=30,devDays=null,devLoading=false;
+const _renderProfilBase=renderProfil;
+renderProfil=function(){
+  _renderProfilBase();const v=$('#vProfil');if(!v)return;
+  const seg=`<div class="seg" role="tablist"><button role="tab" class="${profTab==='uebersicht'?'on':''}" data-act="profTab" data-t="uebersicht">Übersicht</button><button role="tab" class="${profTab==='dev'?'on':''}" data-act="profTab" data-t="dev">Entwicklung</button></div>`;
+  const head=v.querySelector('.vh');
+  if(profTab==='dev'){v.innerHTML=(head?head.outerHTML:'')+seg+'<div id="devBox">'+devHtml()+'</div>';if(!devDays&&!devLoading)devLoad();devWire()}
+  else if(head)head.insertAdjacentHTML('afterend',seg);else v.insertAdjacentHTML('afterbegin',seg);
+};
+async function devLoad(){if(!db)return;devLoading=true;
+  try{let q;try{q=await db.collection('days').get()}catch(e){q=await db.collection('days').where('date','>=','2000-01-01').get()}
+    devDays=q.docs.map(s=>{const d=s.data()||{};return{k:d.date||s.id,d}}).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.k)).sort((a,b)=>a.k<b.k?-1:1)}catch(e){devDays=[]}
+  devLoading=false;if(view==='profil'&&profTab==='dev')renderProfil()}
+const devNum=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:null};
+function devSeries(){const out={hours:[],sleep:[],energy:[],mood:[],sore:[],rec:[],sets:{}};
+  for(const {k,d} of devDays||[]){const c=d.checkin;
+    if(c){const h=devNum(c.hours),s=devNum(c.sleep)||null,e=devNum(c.energy)||null,m=devNum(c.mood)||null,sm=c.soreMap||{};const so=Object.values(sm).reduce((a,b)=>a+(Number(b)||0),0);
+      if(h!=null&&h>0)out.hours.push([k,h]);if(s)out.sleep.push([k,s]);if(e)out.energy.push([k,e]);if(m)out.mood.push([k,m]);out.sore.push([k,so]);
+      if(s&&e){const hs=h!=null?Math.min(1,Math.max(0,(h-5)/4)):.5;out.rec.push([k,Math.round(100*((s-1)/4*.35+(e-1)/4*.35+hs*.15+(1-Math.min(so,12)/12)*.15))])}}
+    for(const it of d.items||[])if(it.type==='kraft'&&Array.isArray(it.ex)){const n=it.ex.reduce((a,x)=>a+(Number(x.sd)||0),0);if(n){const w=monOfKey(k);out.sets[w]=(out.sets[w]||0)+n}}}
+  return out}
+function monOfKey(k){const d=new Date(k+'T12:00:00');const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return key(d)}
+function devCut(arr,days){if(!days)return arr;const t=new Date(todayKey()+'T12:00:00');t.setDate(t.getDate()-days+1);const a=key(t);return arr.filter(p=>p[0]>=a)}
+function devPrev(arr,days){if(!days)return[];const t=new Date(todayKey()+'T12:00:00');t.setDate(t.getDate()-days+1);const b=key(t);t.setDate(t.getDate()-days);const a=key(t);return arr.filter(p=>p[0]>=a&&p[0]<b)}
+const devAvg=a=>a.length?a.reduce((s,p)=>s+p[1],0)/a.length:null;
+const fmtD=k=>{const d=new Date(k+'T12:00:00');return d.getDate()+'.'+(d.getMonth()+1)+'.'};
+const fmtN=(v,dec)=>v==null?'–':v.toFixed(dec).replace('.',',');
+const DEVM=[
+ {id:'rec',t:'Erholung',u:'/100',dec:0,y:[0,100],good:1,sub:'aus Schlaf, Energie und Muskelkater'},
+ {id:'hours',t:'Schlafdauer',u:'h',dec:1,y:null,good:1},
+ {id:'sleep',t:'Schlafqualität',u:'/5',dec:1,y:[1,5],good:1},
+ {id:'energy',t:'Energie',u:'/5',dec:1,y:[1,5],good:1},
+ {id:'mood',t:'Stimmung',u:'/5',dec:1,y:[1,5],good:1},
+ {id:'sore',t:'Muskelkater',u:'',dec:1,y:null,good:-1,sub:'Summe der Stufen auf der Karte – weniger ist besser'}];
+function devChart(id,pts,yd,dec,u){
+  const W=340,H=128,L=30,R=10,T=10,B=22;if(!pts.length)return'<p class="devnone">Noch keine Werte in diesem Zeitraum.</p>';
+  let lo,hi;if(yd){[lo,hi]=yd}else{lo=Math.min(...pts.map(p=>p[1]));hi=Math.max(...pts.map(p=>p[1]));const pad=Math.max(.5,(hi-lo)*.15);lo=Math.max(0,Math.floor(lo-pad));hi=Math.ceil(hi+pad)}
+  if(hi===lo)hi=lo+1;
+  const t0=new Date(pts[0][0]+'T12:00:00').getTime(),t1=new Date(pts[pts.length-1][0]+'T12:00:00').getTime(),span=Math.max(1,t1-t0);
+  const X=k=>pts.length===1?L+(W-L-R)/2:L+(new Date(k+'T12:00:00').getTime()-t0)/span*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  const ticks=[lo,(lo+hi)/2,hi];
+  const grid=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="dgl"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" class="dtx" text-anchor="end">${fmtN(v,Number.isInteger(v)?0:1)}</text>`).join('');
+  const path=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+  const last=pts[pts.length-1];
+  const data=esc(JSON.stringify(pts.map(p=>[p[0],p[1],+X(p[0]).toFixed(1),+Y(p[1]).toFixed(1)])));
+  return`<div class="dch" data-pts="${data}" data-dec="${dec}" data-u="${esc(u)}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf">${grid}
+<path d="${path}" class="dln"/>${pts.length<=45?pts.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.5" class="ddt"/>`).join(''):''}
+<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="4.5" class="dlast"/>
+<text x="${L}" y="${H-5}" class="dtx">${fmtD(pts[0][0])}</text><text x="${W-R}" y="${H-5}" class="dtx" text-anchor="end">${fmtD(last[0])}</text>
+<line class="dcx" x1="0" x2="0" y1="${T}" y2="${H-B}" visibility="hidden"/><circle class="dcd" r="5" cx="0" cy="0" visibility="hidden"/></svg><div class="dtip" hidden></div></div>`}
+function devHtml(){
+  if(!devDays)return'<p class="note" style="margin-top:16px">Lade deine Daten …</p>';
+  const S=devSeries(),n=(devDays||[]).filter(x=>x.d.checkin).length;
+  const rng=`<div class="seg small">${[[7,'7 T'],[30,'30 T'],[90,'90 T'],[0,'Alles']].map(([d,l])=>`<button class="${devRange===d?'on':''}" data-act="devRange" data-d="${d}">${l}</button>`).join('')}</div>`;
+  if(!n)return rng+'<div class="p4box" style="margin-top:14px"><b>Noch keine Check-ins</b><span class="mini">Mach jeden Morgen deinen Check-in – nach ein paar Tagen siehst du hier, wie sich Schlaf, Energie, Stimmung und Muskelkater entwickeln.</span></div>';
+  const cards=DEVM.map(m=>{const a=devCut(S[m.id],devRange),p=devPrev(S[m.id],devRange),av=devAvg(a),pv=devAvg(p);
+    let tr='';if(av!=null&&pv!=null){const d=av-pv,th=m.id==='rec'?2:.15;if(Math.abs(d)<th)tr='<span class="dtr eq">≈ wie davor</span>';else{const up=d>0,better=(up?1:-1)*m.good>0;tr=`<span class="dtr ${better?'gd':'bd'}">${up?'▲':'▼'} ${fmtN(Math.abs(d),m.dec)} ggü. davor</span>`}}
+    return`<div class="devc"><div class="devh"><div><b>${m.t}</b>${m.sub?`<span class="mini">${m.sub}</span>`:''}</div><div class="devv"><b>${fmtN(av,m.dec)}</b><span>${av==null?'':esc(m.u)} Ø</span></div></div>${tr}${devChart(m.id,a,m.y,m.dec,m.u)}</div>`}).join('');
+  // Muskelkater: häufigste Stellen
+  const cnt={};for(const {k,d} of devCut((devDays||[]).map(x=>[x.k,x]),devRange).map(p=>({k:p[0],d:p[1].d})))for(const[mk,v] of Object.entries((d.checkin&&d.checkin.soreMap)||{}))if(v)cnt[mk]=(cnt[mk]||0)+1;
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const sorePl=top.length?`<p class="devx">Am häufigsten Muskelkater: ${top.map(([k,c])=>esc((typeof MUS!=='undefined'&&MUS[k])||k)+' ('+c+'×)').join(', ')}</p>`:'';
+  // Krafttraining je Woche (Balken)
+  let wk=Object.entries(S.sets).sort();if(devRange){const t=new Date(todayKey()+'T12:00:00');t.setDate(t.getDate()-devRange+1);const a=monOfKey(key(t));wk=wk.filter(w=>w[0]>=a)}
+  let bars='<p class="devnone">Noch keine abgehakten Sätze in diesem Zeitraum.</p>';
+  if(wk.length){const mx=Math.max(...wk.map(w=>w[1])),bw=Math.min(36,Math.floor(280/wk.length)-2);
+    bars=`<div class="dbars">${wk.map(w=>`<div class="dbw" title="Woche ab ${fmtD(w[0])}: ${w[1]} Sätze"><span class="dbv">${w[1]}</span><i style="height:${Math.max(4,Math.round(w[1]/mx*90))}px;width:${bw}px"></i><span class="dbl">${fmtD(w[0])}</span></div>`).join('')}</div>`}
+  const tbl=(()=>{const rows=devCut((devDays||[]).filter(x=>x.d.checkin).map(x=>[x.k,x.d.checkin]),devRange).reverse();
+    return`<details class="dnote"><summary>Als Tabelle anzeigen</summary><table class="dtbl"><tr><th>Tag</th><th>Schlaf</th><th>Qual.</th><th>Energie</th><th>Stimm.</th><th>Kater</th></tr>${rows.map(([k,c])=>`<tr><td>${fmtD(k)}</td><td>${esc(c.hours||'–')}</td><td>${esc(c.sleep||'–')}</td><td>${esc(c.energy||'–')}</td><td>${esc(c.mood||'–')}</td><td>${Object.values(c.soreMap||{}).reduce((a,b)=>a+(Number(b)||0),0)}</td></tr>`).join('')}</table></details>`})();
+  return rng+`<p class="note" style="margin:10px 0 4px">${n} Check-in${n===1?'':'s'} seit ${fmtD(devDays.find(x=>x.d.checkin).k)} · Ø = Durchschnitt im Zeitraum, verglichen mit dem Zeitraum davor.</p>`+cards+sorePl
+    +`<div class="devc"><div class="devh"><div><b>Krafttraining</b><span class="mini">abgehakte Sätze pro Woche</span></div></div>${bars}</div>`+tbl;
+}
+function devWire(){document.querySelectorAll('#devBox .dch').forEach(ch=>{const pts=JSON.parse(ch.dataset.pts||'[]');if(!pts.length)return;const svg=ch.querySelector('svg'),tip=ch.querySelector('.dtip'),cx=svg.querySelector('.dcx'),cd=svg.querySelector('.dcd'),dec=Number(ch.dataset.dec),u=ch.dataset.u;
+  const show=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*340;let b=pts[0];for(const p of pts)if(Math.abs(p[2]-x)<Math.abs(b[2]-x))b=p;
+    cx.setAttribute('x1',b[2]);cx.setAttribute('x2',b[2]);cx.setAttribute('visibility','visible');cd.setAttribute('cx',b[2]);cd.setAttribute('cy',b[3]);cd.setAttribute('visibility','visible');
+    const d=new Date(b[0]+'T12:00:00');tip.innerHTML=`<b>${fmtN(b[1],dec)}${u&&u[0]!=='/'?' '+esc(u):esc(u)}</b><span>${WD[d.getDay()]}, ${fmtD(b[0])}</span>`;tip.hidden=false;
+    const px=b[2]/340*r.width;tip.style.left=Math.max(4,Math.min(r.width-tip.offsetWidth-4,px-tip.offsetWidth/2))+'px'};
+  const hide=()=>{tip.hidden=true;cx.setAttribute('visibility','hidden');cd.setAttribute('visibility','hidden')};
+  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',hide);svg.addEventListener('pointercancel',hide)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act=profTab],[data-act=devRange]');if(!b)return;
+  if(b.dataset.act==='profTab'){profTab=b.dataset.t;if(profTab==='dev')devDays=null;renderProfil();window.scrollTo(0,0)}
+  else{devRange=Number(b.dataset.d);renderProfil()}});
+
 /* ---------- Muskel-Balance: Leisten beim Zusammenstellen ---------- */
 const BAL=[['brust','Brust',1],['latissimus','Rücken',1],['oberer_ruecken','Oberer Rücken',.8],['schultern','Schultern',.85],['bizeps','Bizeps',.6],['trizeps','Trizeps',.6],['unterer_ruecken','Unterer Rücken',.4]];
 const BAL_X={quadrizeps:'beine',beinbeuger:'beine',gesaess:'beine',adduktoren:'beine',waden:'beine',bauch:'rumpf',obliques:'rumpf'};
@@ -673,7 +780,7 @@ function remOpen(id){const it=find(id);if(!it)return;const k=curKey();
 <div class="acts"><button class="btn" data-act="close">Später</button><button class="btn main" data-act="remSetup" data-id="${esc(id)}">Ist eingerichtet – los</button></div>`)}
 function remSetup(id){settings.remLead=Number(($('#remLead')||{}).value||15);settings.scOk=true;saveSettings();const it=find(id);if(it)remGo(it,curKey())}
 /* Check-in automatisch öffnen: beim ersten Öffnen des Tages */
-function ciAuto(){try{const t=todayKey();if(curKey()!==t||day.checkin||view!=='plan'||!$('#scrim').hidden)return;if(new Date().getHours()<4)return;
+function ciAuto(){try{const t=todayKey();if(curKey()!==t||day.checkin||view!=='plan'||!['','#','#plan'].includes(location.hash)||!$('#scrim').hidden)return;if(new Date().getHours()<4)return;
   if(typeof PROF!=='undefined'&&PROF&&!(PROF.timetable&&PROF.timetable.length)&&!PROF.first&&location.host.endsWith('github.io'))return;
   if(localStorage.getItem('planer:ciAuto')===t)return;localStorage.setItem('planer:ciAuto',t);setTimeout(()=>{if($('#scrim').hidden&&!day.checkin&&curKey()===t)openCheckin()},350)}catch(e){}}
 function openWorkout(id){
