@@ -1016,9 +1016,9 @@ function pMin(p,n){if(/boxsack/i.test(String(n||'')))return p||'30 s';return(!p|
 const SC_NAME='Planer Erinnerung';
 function remText(it,k,lead){const s=toMin(it.start);if(s==null)return null;const d=new Date(k+'T00:00:00');d.setMinutes(s-lead);
   const dt=`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  return{title:`${it.title||TYPES[it.type]||'Termin'} um ${it.start}`,dt}}
+  return{title:`${it.title||TYPES[it.type]||'Termin'}`,dt}}
 function remGo(it,k){const lead=Number(settings.remLead||15);const r=remText(it,k,lead);if(!r){toast('Der Termin braucht eine Startzeit');return}
-  const url=`shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}&input=text&text=${encodeURIComponent(r.title+'\n'+r.dt)}`;
+  const url=`shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}&input=text&text=${encodeURIComponent(r.title+' · '+r.dt)}`;
   closeSheet();toast('Erinnerung '+r.dt.slice(-5)+' wird angelegt …');setTimeout(()=>{location.href=url},250)}
 function remOpen(id){const it=find(id);if(!it)return;const k=curKey();
   if(settings.scOk){remGo(it,k);return}
@@ -1026,11 +1026,8 @@ function remOpen(id){const it=find(id);if(!it)return;const k=curKey();
 <p class="note">Einmalig: Leg in der App <b>Kurzbefehle</b> einen Kurzbefehl an. Danach legt der Planer mit einem Tipp eine Erinnerung in deiner Erinnerungen-App an – mit Mitteilung zur richtigen Zeit.</p>
 <ol class="scsteps">
 <li>Kurzbefehle öffnen → oben rechts <b>+</b>. Oben den Namen genau auf <b>Planer Erinnerung</b> setzen.</li>
-<li>Aktion <b>„Text teilen“</b> hinzufügen. Als Text <b>Kurzbefehleingabe</b> wählen, teilen bei <b>Neue Zeilen</b>.</li>
-<li>Aktion <b>„Objekt aus Liste abrufen“</b> → <b>Erstes Objekt</b> (das ist der Titel).</li>
-<li>Noch einmal <b>„Objekt aus Liste abrufen“</b> → <b>Letztes Objekt</b>, Liste = <b>Geteilter Text</b> (das ist die Uhrzeit).</li>
-<li>Aktion <b>„Datumsangaben abrufen“</b> mit dem letzten Objekt.</li>
-<li>Aktion <b>„Erinnerung hinzufügen“</b>: Text = erstes Objekt, „Erinnern“ einschalten → <b>Zu einem Datum</b> → Datumsangaben.</li>
+<li>Aktion <b>„Erinnerung hinzufügen“</b> hinzufügen (Suche: „Erinnerung“). Ins Textfeld <b>Kurzbefehleingabe</b> setzen.</li>
+<li>Mit dem Pfeil die Aktion aufklappen, <b>Erinnern / Benachrichtigung</b> einschalten → <b>Zu einem Datum</b> → als Datum ebenfalls <b>Kurzbefehleingabe</b> wählen.</li>
 <li>Fertig. Falls oben „Empfange … Eingabe“ steht: <b>Text</b> erlauben.</li>
 </ol>
 <label>Wie lange vorher erinnern?</label><select id="remLead">${[5,10,15,20,30,45,60].map(m=>`<option value="${m}" ${Number(settings.remLead||15)===m?'selected':''}>${m} Minuten</option>`).join('')}</select>
