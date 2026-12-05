@@ -31,6 +31,14 @@ button{cursor:pointer;border:0;background:none}
 .glass,.pill,.nav,.card,.kpi,.subj,.todo,.free,.ev,.fb,.cis span,.tabs,.semsel button,.semgrid button,.chips button,.scale button,.btn,.ptsgrid button{background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border:1px solid var(--line);box-shadow:var(--sh)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+.me{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:6px 0 18px;padding:14px 16px;border-radius:22px;background:#f2f2f7;border:0;color:#000}
+.meav{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:22px;font-weight:700;color:#fff;background:linear-gradient(180deg,#4aa8ff,#007aff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.metx b{display:block;font-size:20px;font-weight:700}.metx span{display:block;color:#8e8e93;font-size:15px;margin-top:2px}
+label.pf{display:block;margin:10px 0}label.pf span{display:block;font-size:13px;color:#8e8e93;margin:0 0 4px 4px}label.pf i{font-style:normal;opacity:.8}
+label.pf input{width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:0;background:#f2f2f7;padding:0 14px;font-size:17px;color:#000;font-family:inherit}
+.av{color:#fff!important;font-size:17px!important;letter-spacing:.02em}
+</style>
 </head>
 <body>
 <style>
@@ -492,8 +500,10 @@ const HOCKEY={watchTool(server,tool,input,handler){let live=true;
   run();return()=>{live=false}}};
 /* Sicherung */
 function exportData(){const data={};lsKeys().filter(k=>!k.startsWith('cache/')).forEach(k=>data[k]=lsGet(k));return{app:'planer',version:1,exported:new Date().toISOString(),data}}
-function importData(obj){if(!obj||obj.app!=='planer'||!obj.data)throw new Error('Keine Planer-Datei');let n=0;for(const[k,v]of Object.entries(obj.data)){if(typeof k==='string'&&/^[a-z]+\/[A-Za-z0-9._-]+$/.test(k)&&v&&typeof v==='object'){lsSet(k,v);ldbNotify(k);n++}}return n}
+function importData(obj){if(!obj||obj.app!=='planer'||!obj.data)throw new Error('Keine Planer-Datei');let n=0;for(const[k,v]of Object.entries(obj.data)){if(typeof k==='string'&&/^[a-z]+\/[A-Za-z0-9._-]+$/.test(k)&&v&&typeof v==='object'){if(k==='profile/main'){const o=lsGet(k)||{};for(const f of PFIELDS)if(v[f]==null&&o[f]!=null)v[f]=o[f]}lsSet(k,v);ldbNotify(k);n++}}return n}
 let PROF={};
+
+const PFIELDS=['first','last','name','initials','school','abi','sub'];
 
 {
 const $=s=>document.querySelector(s);
@@ -862,6 +872,23 @@ async function genKraft(){
   }catch(e){btn.disabled=false;btn.textContent='Nochmal versuchen';toast('Plan konnte nicht erstellt werden')}
 }
 
+/* Profil: Name usw. nur auf diesem Gerät */
+function profileForm(first){const P=PROF||{};openSheet(`<div class="grab"></div><h2>${first?'Willkommen!':'Profil'}</h2>
+<p class="note">${first?'Melde dich mit deinem Namen an. ':''}Dein Name wird nur auf diesem iPhone gespeichert – nicht im Internet und nicht auf GitHub.</p>
+<label class="pf"><span>Vorname</span><input id="pfFirst" autocomplete="given-name" value="${esc(P.first||'')}"></label>
+<label class="pf"><span>Nachname</span><input id="pfLast" autocomplete="family-name" value="${esc(P.last||'')}"></label>
+<label class="pf"><span>Schule <i>(optional)</i></span><input id="pfSchool" value="${esc(P.school||'')}"></label>
+<label class="pf"><span>Abitur-Jahr <i>(optional)</i></span><input id="pfAbi" inputmode="numeric" maxlength="4" value="${esc(P.abi||'')}"></label>
+<div class="acts"><button class="btn main" data-act="profSave">${first?'Anmelden':'Speichern'}</button>${first?'':'<button class="btn" data-act="close">Abbrechen</button>'}</div>
+${P.first&&!first?'<button class="btn del" style="width:100%;margin-top:10px" data-act="profOut">Abmelden (Name entfernen)</button>':''}`)}
+async function profileSave(){const g=id=>(($('#'+id)||{}).value||'').trim().slice(0,60);
+  const first=g('pfFirst'),last=g('pfLast'),school=g('pfSchool'),abi=g('pfAbi').replace(/\D/g,'').slice(0,4);
+  if(!first){toast('Bitte gib deinen Vornamen ein');return}
+  const name=(first+' '+last).trim(),initials=((first[0]||'')+(last[0]||'')).toUpperCase();
+  const sub=[school,abi?'Abitur '+abi:''].filter(Boolean).join(' · ');
+  await db.doc('profile/main').set(Object.assign({},PROF,{first,last,name,initials,school,abi,sub}));closeSheet();toast('Hallo '+first+'!')}
+async function profileOut(){const P=Object.assign({},PROF);for(const f of PFIELDS)delete P[f];await db.doc('profile/main').set(P);closeSheet();toast('Abgemeldet')}
+
 /* ---------- Events ---------- */
 const find=id=>(day.items||[]).find(i=>i.id===id);
 document.addEventListener('click',ev=>{
@@ -886,6 +913,9 @@ document.addEventListener('click',ev=>{
   else if(a==='ciPrev'){ciRead();openCheckin(ciStep-1)}
   else if(a==='hrs'){const i=$('#ciH');const v=Math.max(0,Math.min(14,(Number(i.value)||(Number(b.dataset.d)>0?7.5:8.5))+Number(b.dataset.d)));i.value=v;ci.hours=String(v)}
   else if(a==='soreT'){soreTap(b.dataset.m)}
+  else if(a==='profEdit'){profileForm(false)}
+  else if(a==='profSave'){profileSave()}
+  else if(a==='profOut'){profileOut()}
   else if(a==='exp'){const d=exportData(),txt=JSON.stringify(d),name='planer-sicherung-'+todayKey()+'.json';
     const f=new File([txt],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Planer-Sicherung'}).catch(()=>{})}
@@ -1363,7 +1393,8 @@ function renderSport(){
 function renderProfil(){
   const c=day.checkin&&curKey()===todayKey()?day.checkin:null;
   const st=(()=>{let n=0;try{for(const k of lsKeys())n+=(localStorage.getItem(LS+k)||'').length}catch(e){}return Math.round(n/1024)})();
-  $('#vProfil').innerHTML=`<div class="vh"><h1>${esc(PROF.name||'Profil')}</h1><p>${esc(PROF.sub||'')}</p></div>
+  $('#vProfil').innerHTML=`<div class="vh"><h1>Profil</h1></div>
+<button class="me" data-act="profEdit"><span class="meav">${esc(PROF.initials||'?')}</span><span class="metx"><b>${esc(PROF.name||'Anmelden')}</b><span>${esc(PROF.name?(PROF.sub||'Profil bearbeiten'):'Mit deinem Namen anmelden')}</span></span><span class="cia">›</span></button>
 ${PROF.timetable&&PROF.timetable.length?'':'<div class="p4box"><b>Noch nicht eingerichtet</b><span class="mini">Importiere deine Daten-Datei, dann sind Stundenplan, Noten und Einstellungen da.</span><button class="btn main" style="width:100%;margin-top:8px" data-act="imp">Daten-Datei importieren</button></div>'}
 <h3>Home Gym &amp; Ziele</h3>
 <div class="prow"><b>Wichtig</b><span>${esc((settings.important||[]).join(', ')||'–')}</span></div>
@@ -1442,7 +1473,8 @@ render();status();show(location.hash.slice(1)||'plan');
 (async()=>{
   db=LDB;mcp=HOCKEY;sample={json:true};
   db.doc('profile/main').onSnapshot(s=>{PROF=s.exists?s.data():{};SCHOOL=Array.isArray(PROF.timetable)?PROF.timetable:[];HOLIDAYS=Array.isArray(PROF.holidays)?PROF.holidays:[];
-    SUBJECTS=[...new Set(SCHOOL.map(x=>x[3]).filter(x=>!/^sport/i.test(x)))];const av=$('#avatar');if(av)av.textContent=PROF.initials||'·';render();if(view==='schule')renderSchule();if(view==='profil')renderProfil()});
+    SUBJECTS=[...new Set(SCHOOL.map(x=>x[3]).filter(x=>!/^sport/i.test(x)))];const av=$('#avatar');if(av){if(PROF.initials)av.textContent=PROF.initials;else av.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}
+    if(!PROF.first&&!window._askedName){window._askedName=true;setTimeout(()=>{if(!PROF.first&&$('#scrim').hidden)profileForm(true)},700)}render();if(view==='schule')renderSchule();if(view==='profil')renderProfil()});
   if(db){db.doc('settings/main').onSnapshot(s=>{if(s.exists)settings={...settings,...JSON.parse(JSON.stringify(s.data()))};if(view==='profil')renderProfil()},()=>{});
     db.doc('workouts/main').onSnapshot(s=>{if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));workouts=Array.isArray(d.list)?d.list:[];if(view==='sport')renderSport()}},()=>{});
     db.doc('school/main').onSnapshot(s=>{if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));if(Array.isArray(d.subjects)){school=d;schoolFromDb=true;if(view==='schule')renderSchule()}}},()=>{})}
