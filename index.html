@@ -470,6 +470,22 @@ input,select,textarea{background:#f2f2f7;color:#000;border-color:transparent}
 .cidots span{background:rgba(0,0,0,.1)}
 .cia{color:var(--acc)}
 </style>
+<style>
+.bal{margin:12px 0 14px;padding:14px 16px 10px;border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.35)),radial-gradient(80% 100% at 0% 0%,rgba(0,122,255,.14),transparent 70%),#f2f2f7;border:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 .5px rgba(0,0,0,.05),inset 0 1px 0 #fff}
+.balh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.balh b{font-size:16px}.balh span{font-size:13px;color:#8e8e93}.balh .balw{color:#ff3b30;font-weight:600}
+.balr{display:grid;grid-template-columns:112px 1fr 88px;column-gap:10px;align-items:center;padding:5px 0}
+.baln{font-size:14px;font-weight:600;color:#000;white-space:nowrap}
+.balb{height:8px;border-radius:4px;background:rgba(120,120,128,.16);overflow:hidden}.balb i{display:block;height:100%;border-radius:4px;background:#007aff;transition:width .25s}
+.balv{font-size:12px;color:#8e8e93;text-align:right;font-variant-numeric:tabular-nums}
+.balt{display:none}.balv b{font-weight:600;margin-left:4px}
+.balr.low .balb i{background:#c7c7cc}.balr.low .balt{color:#8e8e93}
+.balr.mid .balb i{background:#5ac8fa}
+.balr.ok .balb i{background:#34c759}.balr.ok .balt{color:#248a3d}
+.balr.hi .balb i{background:#ff9500}.balr.hi .balt{color:#c93400}
+.balr.sore .balb i{background:#ff3b30}.balr.sore .balt{color:#ff3b30}
+.balx{font-size:12px;color:#8e8e93;margin:6px 0 0}
+.balr.low .balv b{color:#8e8e93}.balr.mid .balv b{color:#0a84ff}.balr.ok .balv b{color:#248a3d}.balr.hi .balv b{color:#c93400}.balr.sore .balv b{color:#ff3b30}
+</style>
 <script>
 /* ---------- Eigenständige Version: Speicher auf dem Gerät, Hockey aus hockey.json ---------- */
 const LS='planer:';
@@ -571,10 +587,38 @@ function evBlock(x,n,Y){
   const act=own?(it.type==='kraft'&&Array.isArray(it.ex)?'workout':'edit'):it.type==='schule'?'schoolSubj':it.type==='nachhilfe'?'tutor':'info';
   return`<button class="ev t-${esc(it.type||'termin')} ${sm?'sm':''} ${it.off?'off':''} ${it.done?'done':''}" style="top:${Y(x.s)+1}px;height:${h}px;left:${left};width:${w}" data-act="${act}" data-id="${esc(it.id)}" data-n="${esc(it.title)}" data-k="${esc(curKey())}" ${own?`data-drag="${esc(it.id)}"`:''}>${prog}<b>${esc(it.title)}</b><span class="tt">${esc(it.start)}${it.end?'–'+esc(it.end):''}${it.off?' · entfällt':''}</span>${h>=62&&it.note?`<div class="sb">${esc(it.note)}</div>`:''}</button>`;
 }
+/* ---------- Muskel-Balance: Leisten beim Zusammenstellen ---------- */
+const BAL=[['brust','Brust',1],['latissimus','Rücken',1],['oberer_ruecken','Oberer Rücken',.8],['schultern','Schultern',.85],['bizeps','Bizeps',.6],['trizeps','Trizeps',.6],['unterer_ruecken','Unterer Rücken',.4]];
+const BAL_X={quadrizeps:'beine',beinbeuger:'beine',gesaess:'beine',adduktoren:'beine',waden:'beine',bauch:'rumpf',obliques:'rumpf'};
+const BAL_FAM={brust:'Brust',latissimus:'Rücken',oberer_ruecken:'Rücken',unterer_ruecken:'Rücken',schultern:'Schultern',bizeps:'Arme',trizeps:'Arme'};
+function balCalc(ex,mins,sore){
+  const got={};const add=(m,v)=>{const k=BAL_X[m]||m;got[k]=(got[k]||0)+v};let sets=0,unk=0;
+  for(const e of ex||[]){const s=Math.max(0,Number(e.s)||0);sets+=s;const l=libMatch(e.n);if(!l){unk+=s;continue}
+    (l.p||[]).forEach(m=>add(m,s));(l.s||[]).forEach(m=>add(m,s*.5))}
+  mins=Math.max(15,Number(mins)||45);const cap=Math.max(4,Math.round((mins-8)/2.75));
+  const imp=(settings&&settings.important)||[];sore=sore||{};
+  const rows=BAL.map(([k,n,w])=>{if(imp.includes(BAL_FAM[k]))w*=1.2;const sr=Number(sore[k])||0;return{k,n,w:sr>=3?0:w,sore:sr>=3}});
+  const W=rows.reduce((a,r)=>a+r.w,0)||1;
+  rows.forEach(r=>{r.t=Math.max(r.w?1:0,Math.round(cap*1.25*r.w/W));r.g=Math.round((got[r.k]||0)*2)/2});
+  return{rows,cap,sets,used:Math.round(8+sets*2.75),mins,extra:[['beine','Beine'],['rumpf','Rumpf']].filter(([k])=>got[k]).map(([k,n])=>({n,g:Math.round(got[k]*2)/2})),unk}}
+function balHtml(ex,mins,sore){const b=balCalc(ex,mins,sore);
+  const st=r=>{if(r.sore)return['sore',r.g?'Muskelkater – lieber weglassen':'Muskelkater – heute Pause'];if(!r.t)return['ok',''];const q=r.g/r.t;
+    return q<.35?['low','fehlt noch']:q<.8?['mid','fast']:q<=1.3?['ok','passt']:['hi','schon viel']};
+  const time=b.used>b.mins+5?`<span class="balw">~${b.used} von ${b.mins} Min. – zu viel</span>`:`<span>~${b.used} von ${b.mins} Min.</span>`;
+  return`<div class="bal" id="balBox"><div class="balh"><b>Muskel-Balance</b>${time}</div>${b.rows.map(r=>{const[c,t]=st(r),pc=r.t?Math.min(100,Math.round(r.g/r.t*100)):(r.g?100:0);
+  return`<div class="balr ${c}"><span class="baln">${esc(r.n)}</span><span class="balb"><i style="width:${pc}%"></i></span><span class="balv">${r.g?String(r.g).replace('.',','):'0'}/${r.t}${t?`<b>${r.sore?'Kater':t==='fehlt noch'?'fehlt':t==='schon viel'?'viel':t}</b>`:''}</span></div>`}).join('')}
+  ${b.extra.length?`<p class="balx">Außerdem: ${b.extra.map(x=>esc(x.n)+' '+String(x.g).replace('.',',')).join(' · ')} Sätze (durch Hockey meist schon abgedeckt)</p>`:''}
+  ${b.unk?`<p class="balx">${b.unk} Sätze von eigenen Übungen ohne Muskel-Angabe nicht mitgezählt.</p>`:''}
+  <p class="balx">Ziel richtet sich nach deiner Zeit (${b.cap} Sätze möglich). Hilfsmuskeln zählen halb.</p></div>`}
+function balRefreshWk(){const box=$('#balBox'),w=wkBy(wkEd);if(!box||!w||!$('#wkT'))return;
+  const ex=w.ex.map((e,j)=>{const r=document.querySelector(`#sheet .wkx[data-j="${j}"] .ws`);return{n:e.n,s:r?r.value:e.s}});
+  box.outerHTML=balHtml(ex,($('#wkM')||{}).value)}
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='wkM'||t.classList.contains('ws'))balRefreshWk()});
 function openWorkout(id){
   const it=find(id);if(!it)return;const sc=$('#scrim').hidden?0:$('#sheet').scrollTop;
   const n=it.ex.filter(x=>x.done).length;
   openSheet(`<h2>${esc(it.title)}</h2><p class="hint">${esc(it.start)}–${esc(it.end||'')} · ${n}/${it.ex.length} Übungen${it.focus?' · '+esc(it.focus):''}</p>${it.why?`<p class="why">${esc(it.why)}</p>`:''}
+${balHtml(it.ex,toMin(it.end||it.start)-toMin(it.start)||45,(curKey()===todayKey()&&day.checkin&&day.checkin.soreMap)||null)}
 ${it.warm?`<p class="why"><strong>Aufwärmen:</strong> ${esc(it.warm)}</p>`:''}
 ${it.ex.map((x,j)=>{const sets=Number(x.s)||0,sd=x.sd||0;
 return`<div class="exr"><button class="chk ${x.done?'on':''}" data-act="exdone" data-id="${esc(it.id)}" data-j="${j}" aria-label="Übung erledigt">${x.done?'✓':''}</button><div><div class="nm ${x.done?'on':''}">${esc(x.n)}</div>${(()=>{const m=libMatch(x.n);return m?`<button class="exi" data-act="exInfo" data-x="${m.id}" data-w="${esc(it.id)}">Anleitung ›</button>`:''})()}<div class="ds">${esc(sets)} × ${esc(x.r)}${x.p?' · Pause '+esc(x.p):''}${x.h?' · '+esc(x.h):''}</div>${sets?`<div class="sets">${Array.from({length:sets},(_,q)=>`<button class="${q<sd?'on':''}" data-act="set" data-id="${esc(it.id)}" data-j="${j}" data-q="${q}" aria-label="Satz ${q+1}">${q+1}</button>`).join('')}</div>`:''}<div class="exed"><button data-act="addSet" data-id="${esc(it.id)}" data-j="${j}">+ Satz</button><button data-act="exEdit" data-id="${esc(it.id)}" data-j="${j}">Ändern</button></div></div><input class="wt" data-act="wt" data-id="${esc(it.id)}" data-j="${j}" value="${esc(x.w)}" aria-label="Gewicht"></div>`}).join('')}
@@ -1344,6 +1388,7 @@ function wkRead(){const w=wkBy(wkEd);if(!w||!$('#wkT'))return w;w.title=$('#wkT'
 let wkEd=null;
 function openWk(id){const w=wkBy(id);if(!w)return;wkEd=id;
   openSheet(`<h2>Workout</h2><label>Titel</label><input type="text" id="wkT" value="${esc(w.title)}">
+${balHtml(w.ex,Math.max(20,Math.min(120,w.ex.length*10+10)))}
 <h3 style="margin-top:16px">Übungen</h3>${w.ex.length?w.ex.map((e,j)=>`<div class="wkx" data-j="${j}"><div class="wkn"><b>${esc(e.n)}</b><button class="rst" data-act="wkRm" data-j="${j}" aria-label="Entfernen">✕</button></div>
 <div class="wkf"><label>Sätze<input class="ws" type="number" min="1" max="12" inputmode="numeric" value="${esc(e.s)}"></label><label>Wdh.<input class="wr" type="text" value="${esc(e.r)}"></label><label>Gewicht<input class="ww" type="text" value="${esc(e.w)}" placeholder="kg"></label></div></div>`).join(''):'<p class="note">Noch leer.</p>'}
 <label>Übung hinzufügen</label><select id="wkAddSel"><option value="">– aus deiner Bibliothek wählen –</option>${LIB.map(l=>`<option value="${l.id}">${esc(l.n)} (${esc(l.eq)})</option>`).join('')}</select>
