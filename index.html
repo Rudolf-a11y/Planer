@@ -509,6 +509,10 @@ input,select,textarea{background:#f2f2f7;color:#000;border-color:transparent}
 .sheet .two>div>label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #checkin,#gwrap,#title,#date{will-change:transform}
 </style>
+<style>
+.btn.rem{width:100%;margin-top:14px;background:#f2f2f7;color:var(--acc);border:0}
+.scsteps{padding-left:20px;margin:10px 0 6px}.scsteps li{margin:0 0 8px;font-size:15px;line-height:1.4}
+</style>
 <script>
 /* ---------- Eigenständige Version: Speicher auf dem Gerät, Hockey aus hockey.json ---------- */
 const LS='planer:';
@@ -644,6 +648,34 @@ document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='wkM'||t.clas
 const P_MIN=90;
 function pSec(p){const s=String(p||'').toLowerCase().replace(',','.');const m=s.match(/(\d+(?:\.\d+)?)\s*(min|m\b|')/);if(m)return Math.round(parseFloat(m[1])*60);const n=s.match(/\d+/);return n?Number(n[0]):0}
 function pMin(p,n){if(/boxsack/i.test(String(n||'')))return p||'30 s';return(!p||pSec(p)<P_MIN)?'90 s':p}
+/* ---------- Erinnerungen über einen Apple-Kurzbefehl („Planer Erinnerung“) ---------- */
+const SC_NAME='Planer Erinnerung';
+function remText(it,k,lead){const s=toMin(it.start);if(s==null)return null;const d=new Date(k+'T00:00:00');d.setMinutes(s-lead);
+  const dt=`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return{title:`${it.title||TYPES[it.type]||'Termin'} um ${it.start}`,dt}}
+function remGo(it,k){const lead=Number(settings.remLead||15);const r=remText(it,k,lead);if(!r){toast('Der Termin braucht eine Startzeit');return}
+  const url=`shortcuts://run-shortcut?name=${encodeURIComponent(SC_NAME)}&input=text&text=${encodeURIComponent(r.title+'\n'+r.dt)}`;
+  closeSheet();toast('Erinnerung '+r.dt.slice(-5)+' wird angelegt …');setTimeout(()=>{location.href=url},250)}
+function remOpen(id){const it=find(id);if(!it)return;const k=curKey();
+  if(settings.scOk){remGo(it,k);return}
+  openSheet(`<h2>Erinnerungen einrichten</h2>
+<p class="note">Einmalig: Leg in der App <b>Kurzbefehle</b> einen Kurzbefehl an. Danach legt der Planer mit einem Tipp eine Erinnerung in deiner Erinnerungen-App an – mit Mitteilung zur richtigen Zeit.</p>
+<ol class="scsteps">
+<li>Kurzbefehle öffnen → oben rechts <b>+</b>. Oben den Namen genau auf <b>Planer Erinnerung</b> setzen.</li>
+<li>Aktion <b>„Text teilen“</b> hinzufügen. Als Text <b>Kurzbefehleingabe</b> wählen, teilen bei <b>Neue Zeilen</b>.</li>
+<li>Aktion <b>„Objekt aus Liste abrufen“</b> → <b>Erstes Objekt</b> (das ist der Titel).</li>
+<li>Noch einmal <b>„Objekt aus Liste abrufen“</b> → <b>Letztes Objekt</b>, Liste = <b>Geteilter Text</b> (das ist die Uhrzeit).</li>
+<li>Aktion <b>„Datumsangaben abrufen“</b> mit dem letzten Objekt.</li>
+<li>Aktion <b>„Erinnerung hinzufügen“</b>: Text = erstes Objekt, „Erinnern“ einschalten → <b>Zu einem Datum</b> → Datumsangaben.</li>
+<li>Fertig. Falls oben „Empfange … Eingabe“ steht: <b>Text</b> erlauben.</li>
+</ol>
+<label>Wie lange vorher erinnern?</label><select id="remLead">${[5,10,15,20,30,45,60].map(m=>`<option value="${m}" ${Number(settings.remLead||15)===m?'selected':''}>${m} Minuten</option>`).join('')}</select>
+<div class="acts"><button class="btn" data-act="close">Später</button><button class="btn main" data-act="remSetup" data-id="${esc(id)}">Ist eingerichtet – los</button></div>`)}
+function remSetup(id){settings.remLead=Number(($('#remLead')||{}).value||15);settings.scOk=true;saveSettings();const it=find(id);if(it)remGo(it,curKey())}
+/* Check-in automatisch öffnen: beim ersten Öffnen des Tages */
+function ciAuto(){try{const t=todayKey();if(curKey()!==t||day.checkin||view!=='plan'||!$('#scrim').hidden)return;if(new Date().getHours()<4)return;
+  if(typeof PROF!=='undefined'&&PROF&&!(PROF.timetable&&PROF.timetable.length)&&!PROF.first&&location.host.endsWith('github.io'))return;
+  if(localStorage.getItem('planer:ciAuto')===t)return;localStorage.setItem('planer:ciAuto',t);setTimeout(()=>{if($('#scrim').hidden&&!day.checkin&&curKey()===t)openCheckin()},350)}catch(e){}}
 function openWorkout(id){
   const it=find(id);if(!it)return;const sc=$('#scrim').hidden?0:$('#sheet').scrollTop;
   const n=it.ex.filter(x=>x.done).length;
@@ -654,6 +686,7 @@ ${it.ex.map((x,j)=>{const sets=Number(x.s)||0,sd=x.sd||0;
 return`<div class="exr"><button class="chk ${x.done?'on':''}" data-act="exdone" data-id="${esc(it.id)}" data-j="${j}" aria-label="Übung erledigt">${x.done?'✓':''}</button><div><div class="nm ${x.done?'on':''}">${esc(x.n)}</div>${(()=>{const m=libMatch(x.n);return m?`<button class="exi" data-act="exInfo" data-x="${m.id}" data-w="${esc(it.id)}">Anleitung ›</button>`:''})()}<div class="ds">${esc(sets)} × ${esc(x.r)}${' · Pause '+esc(pMin(x.p,x.n))}${x.h?' · '+esc(x.h):''}</div>${sets?`<div class="sets">${Array.from({length:sets},(_,q)=>`<button class="${q<sd?'on':''}" data-act="set" data-id="${esc(it.id)}" data-j="${j}" data-q="${q}" aria-label="Satz ${q+1}">${q+1}</button>`).join('')}</div>`:''}<div class="exed"><button data-act="addSet" data-id="${esc(it.id)}" data-j="${j}">+ Satz</button><button data-act="exEdit" data-id="${esc(it.id)}" data-j="${j}">Ändern</button></div></div><input class="wt" data-act="wt" data-id="${esc(it.id)}" data-j="${j}" value="${esc(x.w)}" aria-label="Gewicht"></div>`}).join('')}
 <button class="pill addex" data-act="exEdit" data-id="${esc(it.id)}" data-j="-1">+ Übung hinzufügen</button>
 ${it.cool?`<p class="why"><strong>Danach:</strong> ${esc(it.cool)}</p>`:''}
+<button class="btn rem" data-act="remind" data-id="${esc(it.id)}">🔔 Erinnerung anlegen</button>
 <div class="acts"><button class="btn" data-act="edit" data-id="${esc(it.id)}">Zeit ändern / löschen</button><button class="btn main" data-act="close">Fertig</button></div>`);
   $('#sheet').scrollTop=sc;wkId=id;
 }
@@ -749,7 +782,7 @@ function loadDay(){
   const k=curKey();
   if(db){
     clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const st=$('#status');st.textContent='Daten noch nicht erreichbar …';st.hidden=false},10000);
-    unsubDay=db.doc('days/'+k).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(loadTimer);const d=s.exists?s.data():null;day=d?JSON.parse(JSON.stringify(d)):{items:[]};if(!day.items)day.items=[];render();status()},e=>{clearTimeout(loadTimer);status()});
+    unsubDay=db.doc('days/'+k).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(loadTimer);const d=s.exists?s.data():null;day=d?JSON.parse(JSON.stringify(d)):{items:[]};if(!day.items)day.items=[];render();status();ciAuto()},e=>{clearTimeout(loadTimer);status()});
   }
   if(mcp){
     const n=new Date(cur);n.setDate(n.getDate()+1);
@@ -852,6 +885,7 @@ ${it.type==='lernen'&&!item?`<label>Fach</label>${chips('subj',SUBJECTS,[])}`:''
 <label>Titel</label><input type="text" id="fTitle" value="${esc(it.title)}" placeholder="${it.type==='lernen'?'z. B. Mathe LK – Analysis wiederholen':'Was steht an?'}">
 <div class="two"><div><label>Von</label><input type="time" id="fS" value="${esc(it.start)}"></div><div><label>Bis</label><input type="time" id="fE" value="${esc(it.end)}"></div></div>
 <label>Notiz</label><textarea id="fN">${esc(it.note)}</textarea>
+${item&&item.start?`<button class="btn rem" data-act="remind" data-id="${esc(item.id)}">🔔 Erinnerung anlegen</button>`:''}
 <div class="acts">${item?'<button class="btn del" data-act="delete">Löschen</button>':''}${item&&item.type!=='todo'?`<button class="btn" data-act="toggleDone">${item.done?'Nicht erledigt':'Erledigt'}</button>`:''}<button class="btn main" data-act="saveItem">Speichern</button></div>`);
 }
 
@@ -1022,6 +1056,8 @@ document.addEventListener('click',ev=>{
   else if(a==='info'){toast('Kommt aus Stundenplan/Kalender – hier nicht änderbar')}
   else if(a==='done'){if(dragJust)return;const it=find(id);if(it){it.done=!it.done;saveDay()}}
   else if(a==='toggleDone'){if(sheetItem){sheetItem.done=!sheetItem.done;closeSheet();saveDay()}}
+  else if(a==='remind'){remOpen(id)}
+  else if(a==='remSetup'){remSetup(id)}
   else if(a==='delete'){if(sheetItem){day.items=day.items.filter(i=>i!==sheetItem);closeSheet();saveDay();toast('Gelöscht')}}
   else if(a==='saveItem'){
     const t=$('#fType').value,title=$('#fTitle').value.trim()||TYPES[t];let s=$('#fS').value,e=$('#fE').value;
