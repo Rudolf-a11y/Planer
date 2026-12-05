@@ -591,25 +591,28 @@ function evBlock(x,n,Y){
 const BAL=[['brust','Brust',1],['latissimus','Rücken',1],['oberer_ruecken','Oberer Rücken',.8],['schultern','Schultern',.85],['bizeps','Bizeps',.6],['trizeps','Trizeps',.6],['unterer_ruecken','Unterer Rücken',.4]];
 const BAL_X={quadrizeps:'beine',beinbeuger:'beine',gesaess:'beine',adduktoren:'beine',waden:'beine',bauch:'rumpf',obliques:'rumpf'};
 const BAL_FAM={brust:'Brust',latissimus:'Rücken',oberer_ruecken:'Rücken',unterer_ruecken:'Rücken',schultern:'Schultern',bizeps:'Arme',trizeps:'Arme'};
+/* Grundlage: Pelland/Remmert u. a. 2024/25 (Meta-Regressionen, „fraktionelle“ Sätze: Hilfsmuskel = 0,5);
+   Muskelwachstum steigt mit den Sätzen pro Einheit, flacht aber ab – ab ca. 11 fraktionellen Sätzen pro Muskel und Einheit kein messbarer Zusatznutzen.
+   Pro Woche ca. 10–20 Sätze pro Muskel sinnvoll. Pausen > 90 s bringen kaum mehr (Singer u. a. 2024) → ca. 2,5 Min. pro Satz inkl. Pause. */
+const BAL_UP={unterer_ruecken:6};
 function balCalc(ex,mins,sore){
   const got={};const add=(m,v)=>{const k=BAL_X[m]||m;got[k]=(got[k]||0)+v};let sets=0,unk=0;
   for(const e of ex||[]){const s=Math.max(0,Number(e.s)||0);sets+=s;const l=libMatch(e.n);if(!l){unk+=s;continue}
     (l.p||[]).forEach(m=>add(m,s));(l.s||[]).forEach(m=>add(m,s*.5))}
-  mins=Math.max(15,Number(mins)||45);const cap=Math.max(4,Math.round((mins-8)/2.75));
+  mins=Math.max(15,Number(mins)||45);const cap=Math.max(4,Math.floor((mins-8)/2.5));
   const imp=(settings&&settings.important)||[];sore=sore||{};
-  const rows=BAL.map(([k,n,w])=>{if(imp.includes(BAL_FAM[k]))w*=1.2;const sr=Number(sore[k])||0;return{k,n,w:sr>=3?0:w,sore:sr>=3}});
+  const rows=BAL.map(([k,n,w])=>{if(imp.includes(BAL_FAM[k]))w*=1.2;const sr=Number(sore[k])||0;return{k,n,w,sore:sr>=3}});
   const W=rows.reduce((a,r)=>a+r.w,0)||1;
-  rows.forEach(r=>{r.t=Math.max(r.w?1:0,Math.round(cap*1.25*r.w/W));r.g=Math.round((got[r.k]||0)*2)/2});
-  return{rows,cap,sets,used:Math.round(8+sets*2.75),mins,extra:[['beine','Beine'],['rumpf','Rumpf']].filter(([k])=>got[k]).map(([k,n])=>({n,g:Math.round(got[k]*2)/2})),unk}}
+  rows.forEach(r=>{r.up=BAL_UP[r.k]||11;r.t=r.sore?0:Math.max(2,Math.min(r.k==='unterer_ruecken'?3:6,Math.round(cap*1.5*r.w/W)));r.g=Math.round((got[r.k]||0)*2)/2});
+  return{rows,cap,sets,used:Math.round(8+sets*2.5),mins,extra:[['beine','Beine'],['rumpf','Rumpf']].filter(([k])=>got[k]).map(([k,n])=>({n,g:Math.round(got[k]*2)/2})),unk}}
 function balHtml(ex,mins,sore){const b=balCalc(ex,mins,sore);
-  const st=r=>{if(r.sore)return['sore',r.g?'Muskelkater – lieber weglassen':'Muskelkater – heute Pause'];if(!r.t)return['ok',''];const q=r.g/r.t;
-    return q<.35?['low','fehlt noch']:q<.8?['mid','fast']:q<=1.3?['ok','passt']:['hi','schon viel']};
-  const time=b.used>b.mins+5?`<span class="balw">~${b.used} von ${b.mins} Min. – zu viel</span>`:`<span>~${b.used} von ${b.mins} Min.</span>`;
+  const st=r=>{if(r.sore)return['sore',r.g?'Kater':'Pause'];if(r.g>r.up)return['hi','zu viel'];if(r.g>=r.t)return['ok','passt'];if(r.g>=r.t/2)return['mid','fast'];return['low','fehlt']};
+  const time=b.used>b.mins+5?`<span class="balw">~${b.used} von ${b.mins} Min. – zu lang</span>`:`<span>~${b.used} von ${b.mins} Min.</span>`;
   return`<div class="bal" id="balBox"><div class="balh"><b>Muskel-Balance</b>${time}</div>${b.rows.map(r=>{const[c,t]=st(r),pc=r.t?Math.min(100,Math.round(r.g/r.t*100)):(r.g?100:0);
-  return`<div class="balr ${c}"><span class="baln">${esc(r.n)}</span><span class="balb"><i style="width:${pc}%"></i></span><span class="balv">${r.g?String(r.g).replace('.',','):'0'}/${r.t}${t?`<b>${r.sore?'Kater':t==='fehlt noch'?'fehlt':t==='schon viel'?'viel':t}</b>`:''}</span></div>`}).join('')}
+  return`<div class="balr ${c}"><span class="baln">${esc(r.n)}</span><span class="balb"><i style="width:${pc}%"></i></span><span class="balv">${r.g?String(r.g).replace('.',','):'0'}/${r.t}<b>${t}</b></span></div>`}).join('')}
   ${b.extra.length?`<p class="balx">Außerdem: ${b.extra.map(x=>esc(x.n)+' '+String(x.g).replace('.',',')).join(' · ')} Sätze (durch Hockey meist schon abgedeckt)</p>`:''}
   ${b.unk?`<p class="balx">${b.unk} Sätze von eigenen Übungen ohne Muskel-Angabe nicht mitgezählt.</p>`:''}
-  <p class="balx">Ziel richtet sich nach deiner Zeit (${b.cap} Sätze möglich). Hilfsmuskeln zählen halb.</p></div>`}
+  <p class="balx">Zahl = harte Sätze heute (Hilfsmuskel zählt halb) / Ziel bei ${b.mins} Min. Ab dem Ziel ist es grün – mehr ist bis ca. 11 Sätze pro Muskel (unterer Rücken 6) noch sinnvoll, darüber bringt es kaum noch etwas.</p></div>`}
 function balRefreshWk(){const box=$('#balBox'),w=wkBy(wkEd);if(!box||!w||!$('#wkT'))return;
   const ex=w.ex.map((e,j)=>{const r=document.querySelector(`#sheet .wkx[data-j="${j}"] .ws`);return{n:e.n,s:r?r.value:e.s}});
   box.outerHTML=balHtml(ex,($('#wkM')||{}).value)}
