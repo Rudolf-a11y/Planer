@@ -1,13 +1,13 @@
 {
- "updated": "2026-12-05T18:40",
+ "updated": "2026-12-05",
  "info": "Nur Einheit, Datum und Uhrzeit – bewusst ohne Ort.",
  "events": [
   {
    "date": "2026-12-06",
    "start": "08:15",
-   "end": "",
+   "end": "12:00",
    "title": "Spiel U16M",
-   "note": "Treffzeit 08:15"
+   "note": "Treffen 08:15 · Anpfiff 09:00 und 11:15"
   },
   {
    "date": "2026-12-07",
