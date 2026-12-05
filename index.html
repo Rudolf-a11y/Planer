@@ -486,6 +486,21 @@ input,select,textarea{background:#f2f2f7;color:#000;border-color:transparent}
 .balx{font-size:12px;color:#8e8e93;margin:6px 0 0}
 .balr.low .balv b{color:#8e8e93}.balr.mid .balv b{color:#0a84ff}.balr.ok .balv b{color:#248a3d}.balr.hi .balv b{color:#c93400}.balr.sore .balv b{color:#ff3b30}
 </style>
+<style>
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.two>div,.wkf label{min-width:0}
+.sheet input,.sheet select,.sheet textarea{box-sizing:border-box;max-width:100%;min-width:0}
+.sheet input[type=date],.sheet input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;text-align:left;line-height:46px}
+.sheet input[type=date]::-webkit-date-and-time-value,.sheet input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+.sheet{overflow-x:hidden}
+</style>
+<style>
+.acts>.btn{flex:1 0 auto;white-space:nowrap}
+.prow{align-items:center}.prow>b{min-width:0;flex:1 1 auto}.prow>span{min-width:0}
+.prow>span:has(>.pill){flex:none}
+.pill{white-space:nowrap}
+.cia{flex:none;width:auto;overflow:visible}
+</style>
 <script>
 /* ---------- Eigenständige Version: Speicher auf dem Gerät, Hockey aus hockey.json ---------- */
 const LS='planer:';
@@ -617,6 +632,10 @@ function balRefreshWk(){const box=$('#balBox'),w=wkBy(wkEd);if(!box||!w||!$('#wk
   const ex=w.ex.map((e,j)=>{const r=document.querySelector(`#sheet .wkx[data-j="${j}"] .ws`);return{n:e.n,s:r?r.value:e.s}});
   box.outerHTML=balHtml(ex,($('#wkM')||{}).value)}
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='wkM'||t.classList.contains('ws'))balRefreshWk()});
+/* Satzpause: mindestens 90 s (Singer u. a. 2024: > 60 s etwas besser, ab ~90 s kein weiterer Unterschied). Ausnahme: Boxsack-Intervalle (Ausdauer). */
+const P_MIN=90;
+function pSec(p){const s=String(p||'').toLowerCase().replace(',','.');const m=s.match(/(\d+(?:\.\d+)?)\s*(min|m\b|')/);if(m)return Math.round(parseFloat(m[1])*60);const n=s.match(/\d+/);return n?Number(n[0]):0}
+function pMin(p,n){if(/boxsack/i.test(String(n||'')))return p||'30 s';return(!p||pSec(p)<P_MIN)?'90 s':p}
 function openWorkout(id){
   const it=find(id);if(!it)return;const sc=$('#scrim').hidden?0:$('#sheet').scrollTop;
   const n=it.ex.filter(x=>x.done).length;
@@ -624,7 +643,7 @@ function openWorkout(id){
 ${balHtml(it.ex,toMin(it.end||it.start)-toMin(it.start)||45,(curKey()===todayKey()&&day.checkin&&day.checkin.soreMap)||null)}
 ${it.warm?`<p class="why"><strong>Aufwärmen:</strong> ${esc(it.warm)}</p>`:''}
 ${it.ex.map((x,j)=>{const sets=Number(x.s)||0,sd=x.sd||0;
-return`<div class="exr"><button class="chk ${x.done?'on':''}" data-act="exdone" data-id="${esc(it.id)}" data-j="${j}" aria-label="Übung erledigt">${x.done?'✓':''}</button><div><div class="nm ${x.done?'on':''}">${esc(x.n)}</div>${(()=>{const m=libMatch(x.n);return m?`<button class="exi" data-act="exInfo" data-x="${m.id}" data-w="${esc(it.id)}">Anleitung ›</button>`:''})()}<div class="ds">${esc(sets)} × ${esc(x.r)}${x.p?' · Pause '+esc(x.p):''}${x.h?' · '+esc(x.h):''}</div>${sets?`<div class="sets">${Array.from({length:sets},(_,q)=>`<button class="${q<sd?'on':''}" data-act="set" data-id="${esc(it.id)}" data-j="${j}" data-q="${q}" aria-label="Satz ${q+1}">${q+1}</button>`).join('')}</div>`:''}<div class="exed"><button data-act="addSet" data-id="${esc(it.id)}" data-j="${j}">+ Satz</button><button data-act="exEdit" data-id="${esc(it.id)}" data-j="${j}">Ändern</button></div></div><input class="wt" data-act="wt" data-id="${esc(it.id)}" data-j="${j}" value="${esc(x.w)}" aria-label="Gewicht"></div>`}).join('')}
+return`<div class="exr"><button class="chk ${x.done?'on':''}" data-act="exdone" data-id="${esc(it.id)}" data-j="${j}" aria-label="Übung erledigt">${x.done?'✓':''}</button><div><div class="nm ${x.done?'on':''}">${esc(x.n)}</div>${(()=>{const m=libMatch(x.n);return m?`<button class="exi" data-act="exInfo" data-x="${m.id}" data-w="${esc(it.id)}">Anleitung ›</button>`:''})()}<div class="ds">${esc(sets)} × ${esc(x.r)}${' · Pause '+esc(pMin(x.p,x.n))}${x.h?' · '+esc(x.h):''}</div>${sets?`<div class="sets">${Array.from({length:sets},(_,q)=>`<button class="${q<sd?'on':''}" data-act="set" data-id="${esc(it.id)}" data-j="${j}" data-q="${q}" aria-label="Satz ${q+1}">${q+1}</button>`).join('')}</div>`:''}<div class="exed"><button data-act="addSet" data-id="${esc(it.id)}" data-j="${j}">+ Satz</button><button data-act="exEdit" data-id="${esc(it.id)}" data-j="${j}">Ändern</button></div></div><input class="wt" data-act="wt" data-id="${esc(it.id)}" data-j="${j}" value="${esc(x.w)}" aria-label="Gewicht"></div>`}).join('')}
 <button class="pill addex" data-act="exEdit" data-id="${esc(it.id)}" data-j="-1">+ Übung hinzufügen</button>
 ${it.cool?`<p class="why"><strong>Danach:</strong> ${esc(it.cool)}</p>`:''}
 <div class="acts"><button class="btn" data-act="edit" data-id="${esc(it.id)}">Zeit ändern / löschen</button><button class="btn main" data-act="close">Fertig</button></div>`);
@@ -632,20 +651,20 @@ ${it.cool?`<p class="why"><strong>Danach:</strong> ${esc(it.cool)}</p>`:''}
 }
 let wkId=null,exEd=null;
 function openExEdit(wid,j){
-  const it=find(wid);if(!it)return;j=Number(j);const x=j>=0?it.ex[j]:{n:'',s:3,r:'10',w:'',p:'60 s',h:''};exEd={wid,j};
+  const it=find(wid);if(!it)return;j=Number(j);const x=j>=0?it.ex[j]:{n:'',s:3,r:'10',w:'',p:'90 s',h:''};exEd={wid,j};
   const lm=libMatch(x.n);
   openSheet(`<h2>${j>=0?'Übung ändern':'Übung hinzufügen'}</h2>
 <label>Übung aus der Bibliothek</label><select id="eSel"><option value="">– eigene Übung –</option>${LIB.map(l=>`<option value="${esc(l.n)}" ${lm&&lm.id===l.id?'selected':''}>${esc(l.n)} (${esc(l.eq)})</option>`).join('')}</select>
 <label>Name</label><input type="text" id="eN" value="${esc(x.n)}" placeholder="Name der Übung">
 <div class="two"><div><label>Sätze</label><input type="number" id="eS" min="1" max="12" value="${esc(x.s||3)}" inputmode="numeric"></div><div><label>Wiederholungen</label><input type="text" id="eR" value="${esc(x.r)}" placeholder="z. B. 8–10"></div></div>
-<div class="two"><div><label>Gewicht</label><input type="text" id="eW" value="${esc(x.w)}" placeholder="z. B. 12 kg"></div><div><label>Pause</label><input type="text" id="eP" value="${esc(x.p)}" placeholder="z. B. 60 s"></div></div>
+<div class="two"><div><label>Gewicht</label><input type="text" id="eW" value="${esc(x.w)}" placeholder="z. B. 12 kg"></div><div><label>Pause (mind. 90 s)</label><input type="text" id="eP" value="${esc(pMin(x.p,x.n))}" placeholder="z. B. 60 s"></div></div>
 <label>Hinweis</label><input type="text" id="eH" value="${esc(x.h)}" placeholder="optional">
 <div class="acts">${j>=0?'<button class="btn del" data-act="exDel">Entfernen</button>':''}<button class="btn" data-act="exBack">Zurück</button><button class="btn main" data-act="exSave">Speichern</button></div>`);
 }
 function saveExEdit(){
   const it=find(exEd.wid);if(!it)return;const n=$('#eN').value.trim();if(!n){toast('Bitte einen Namen eingeben');return}
   const s=Math.max(1,Math.min(12,Math.round(Number($('#eS').value)||3)));
-  const o=exEd.j>=0?it.ex[exEd.j]:{sd:0,done:false};Object.assign(o,{n,s,r:$('#eR').value.trim(),w:$('#eW').value.trim(),p:$('#eP').value.trim(),h:$('#eH').value.trim()});
+  const o=exEd.j>=0?it.ex[exEd.j]:{sd:0,done:false};Object.assign(o,{n,s,r:$('#eR').value.trim(),w:$('#eW').value.trim(),p:pMin($('#eP').value.trim(),n),h:$('#eH').value.trim()});
   o.sd=Math.min(o.sd||0,s);o.done=o.sd>=s&&o.sd>0;if(exEd.j<0)it.ex.push(o);it.done=it.ex.length>0&&it.ex.every(y=>y.done);
   saveDay();openWorkout(it.id);
 }
@@ -689,7 +708,7 @@ function rowHtml(it){
     inner=`${tag}<b>${esc(it.title)} · ${n}/${it.ex.length}</b>${it.why?`<p class="why">${esc(it.why)}</p>`:''}`;
     extra=`<div class="ex">${it.warm?`<p class="why"><strong>Aufwärmen:</strong> ${esc(it.warm)}</p>`:''}${it.ex.map((x,j)=>{
       const sets=Number(x.s)||0,sd=x.sd||0;
-      return`<div class="exr"><button class="chk ${x.done?'on':''}" data-act="exdone" data-id="${esc(it.id)}" data-j="${j}" aria-label="Übung erledigt">${x.done?'✓':''}</button><div><div class="nm ${x.done?'on':''}">${esc(x.n)}</div>${(()=>{const m=libMatch(x.n);return m?`<button class="exi" data-act="exInfo" data-x="${m.id}" data-w="${esc(it.id)}">Anleitung ›</button>`:''})()}<div class="ds">${esc(sets)} × ${esc(x.r)}${x.p?' · Pause '+esc(x.p):''}${x.h?' · '+esc(x.h):''}</div>${sets?`<div class="sets">${Array.from({length:sets},(_,q)=>`<button class="${q<sd?'on':''}" data-act="set" data-id="${esc(it.id)}" data-j="${j}" data-q="${q}" aria-label="Satz ${q+1}">${q+1}</button>`).join('')}</div>`:''}</div><input class="wt" data-act="wt" data-id="${esc(it.id)}" data-j="${j}" value="${esc(x.w)}" aria-label="Gewicht"></div>`}).join('')}${it.cool?`<p class="why"><strong>Danach:</strong> ${esc(it.cool)}</p>`:''}</div>`;
+      return`<div class="exr"><button class="chk ${x.done?'on':''}" data-act="exdone" data-id="${esc(it.id)}" data-j="${j}" aria-label="Übung erledigt">${x.done?'✓':''}</button><div><div class="nm ${x.done?'on':''}">${esc(x.n)}</div>${(()=>{const m=libMatch(x.n);return m?`<button class="exi" data-act="exInfo" data-x="${m.id}" data-w="${esc(it.id)}">Anleitung ›</button>`:''})()}<div class="ds">${esc(sets)} × ${esc(x.r)}${' · Pause '+esc(pMin(x.p,x.n))}${x.h?' · '+esc(x.h):''}</div>${sets?`<div class="sets">${Array.from({length:sets},(_,q)=>`<button class="${q<sd?'on':''}" data-act="set" data-id="${esc(it.id)}" data-j="${j}" data-q="${q}" aria-label="Satz ${q+1}">${q+1}</button>`).join('')}</div>`:''}</div><input class="wt" data-act="wt" data-id="${esc(it.id)}" data-j="${j}" value="${esc(x.w)}" aria-label="Gewicht"></div>`}).join('')}${it.cool?`<p class="why"><strong>Danach:</strong> ${esc(it.cool)}</p>`:''}</div>`;
     return`<div class="row ${cls}"><div class="tm">${esc(it.start)}<small>${esc(it.end||'')}</small></div><div class="card ${it.done?'done':''}"><button style="text-align:left;width:100%" data-act="edit" data-id="${esc(it.id)}">${inner}</button>${extra}</div></div>`;
   }
   const clickable=!it.fixed&&it.src!=='g';
@@ -904,10 +923,10 @@ async function genKraft(){
   const bump=(w,x)=>{const m=String(w).match(/(\d+(?:[.,]\d+)?)\s*kg/i);if(!m)return w;const v=parseFloat(m[1].replace(',','.'));const inc=/Langhantel/.test(x.eq)?2.5:1;return String(w).replace(m[0],String(v+inc).replace('.',',')+' kg')};
   const sets=lvl===0?2:lvl===2?4:3;
   const ex=pick.map(x=>{let r='8–10',p='90 s',s=sets;
-    if(['plank','copenhagen'].includes(x.id)){r='30–45 s';p='45 s'}
+    if(['plank','copenhagen'].includes(x.id)){r='30–45 s';p='90 s'}
     else if(x.id==='bag'){r='30 s Vollgas';p='30 s';s=lvl===0?4:6}
-    else if(x.id==='farmer'){r='30 m';p='60 s'}
-    else if(['deadbug','superman','twist','kneeraise','calf','lateral','curl','hammer','triceps'].includes(x.id)){r='12–15';p='45 s'}
+    else if(x.id==='farmer'){r='30 m';p='90 s'}
+    else if(['deadbug','superman','twist','kneeraise','calf','lateral','curl','hammer','triceps'].includes(x.id)){r='12–15';p='90 s'}
     else if(['pullwide','pullclose','chinup','dips','pushup'].includes(x.id)){r=lvl===0?'5–8':'6–10';p='90 s'}
     else if(lvl===0)r='10–12';
     const l=last[norm(x.n)];const w=l?(l.done?bump(l.w,x):l.w):(/Matte|Klimmzug|Dip/.test(x.eq)&&!/Kurzhantel|Langhantel/.test(x.eq)?'Körpergewicht':'');
@@ -1385,7 +1404,7 @@ function openWkPick(xid){const x=libBy(xid);
 ${workouts.map(w=>`<button class="lrow" data-act="wkAdd" data-w="${esc(w.id)}" data-x="${xid}"><span><b>${esc(w.title)}</b><span class="mini">${w.ex.length} Übungen</span></span><span class="cia">+</span></button>`).join('')}
 <label>Neues Workout</label><input type="text" id="wkNT" placeholder="Titel, z. B. Oberkörper A">
 <div class="acts"><button class="btn" data-act="ex" data-x="${xid}">Zurück</button><button class="btn main" data-act="wkNewAdd" data-x="${xid}">Anlegen &amp; hinzufügen</button></div>`)}
-function wkAddEx(w,xid){const x=libBy(xid);if(!x)return;w.ex.push({n:x.n,s:3,r:'8–10',w:'',p:'60 s'})}
+function wkAddEx(w,xid){const x=libBy(xid);if(!x)return;w.ex.push({n:x.n,s:3,r:'8–10',w:'',p:'90 s'})}
 function wkRead(){const w=wkBy(wkEd);if(!w||!$('#wkT'))return w;w.title=$('#wkT').value.trim()||w.title;
   document.querySelectorAll('#sheet .wkx').forEach(r=>{const e=w.ex[Number(r.dataset.j)];if(!e)return;e.s=Math.max(1,Math.min(12,Math.round(Number(r.querySelector('.ws').value)||3)));e.r=r.querySelector('.wr').value.trim();e.w=r.querySelector('.ww').value.trim()});return w}
 let wkEd=null;
@@ -1404,7 +1423,7 @@ async function addKraftItem(k,item){
   const ref=db.doc('days/'+k);const t=await ref.get();const d=t.exists?JSON.parse(JSON.stringify(t.data())):{items:[]};d.items=d.items||[];d.items.push(item);d.date=k;await ref.set(d);sportDays=[];return true}
 async function planWk(w,k,start,mins){
   if(!w||!w.ex.length){toast('Das Workout hat noch keine Übungen');return}
-  const item={id:uid(),type:'kraft',title:w.title,start,end:fromMin(Math.min(toMin(start)+mins,24*60-1)),why:'',warm:'5–10 Min. locker aufwärmen (Seilspringen, Mobilität).',cool:'',focus:'eigenes Workout',ex:w.ex.map(e=>({n:e.n,s:Number(e.s)||3,r:e.r||'',w:e.w||'',p:e.p||'',h:'',sd:0,done:false}))};
+  const item={id:uid(),type:'kraft',title:w.title,start,end:fromMin(Math.min(toMin(start)+mins,24*60-1)),why:'',warm:'5–10 Min. locker aufwärmen (Seilspringen, Mobilität).',cool:'',focus:'eigenes Workout',ex:w.ex.map(e=>({n:e.n,s:Number(e.s)||3,r:e.r||'',w:e.w||'',p:pMin(e.p,e.n),h:'',sd:0,done:false}))};
   if(await addKraftItem(k,item)){closeSheet();const d=new Date(k+'T12:00:00');toast(`„${w.title}“ geplant: ${WD[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}. ${start}`)}
 }
 
