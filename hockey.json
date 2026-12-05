@@ -1,0 +1,48 @@
+{
+ "updated": "2026-12-05",
+ "info": "Nur Einheit, Datum und Uhrzeit – bewusst ohne Ort.",
+ "events": [
+  {
+   "date": "2026-12-06",
+   "start": "08:15",
+   "end": "",
+   "title": "Spiel U16M",
+   "note": "Treffzeit 08:15"
+  },
+  {
+   "date": "2026-12-07",
+   "start": "18:15",
+   "end": "19:15",
+   "title": "HIIT & Core",
+   "note": "Treffen 18:15"
+  },
+  {
+   "date": "2026-12-07",
+   "start": "19:15",
+   "end": "20:30",
+   "title": "Stock U16 1+P",
+   "note": ""
+  },
+  {
+   "date": "2026-12-10",
+   "start": "16:45",
+   "end": "18:00",
+   "title": "HxA",
+   "note": "Treffen 16:45, Training 17:00–18:00"
+  },
+  {
+   "date": "2026-12-10",
+   "start": "18:00",
+   "end": "19:00",
+   "title": "Kraft (Verein)",
+   "note": ""
+  },
+  {
+   "date": "2026-12-11",
+   "start": "18:30",
+   "end": "20:30",
+   "title": "Stock U16 1",
+   "note": "Treffen 18:30, Training 19:00–20:30"
+  }
+ ]
+}
