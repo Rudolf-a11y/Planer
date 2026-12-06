@@ -1128,7 +1128,7 @@ function render(){
   const sch=timed.filter(x=>x.it.type==='schule'&&!x.it.off),FE=20*60;
   let from=Math.max(8*60,sch.length?Math.max(...sch.map(x=>x.e)):0);if(k===t)from=Math.max(from,nm);if(k<t)from=FE;
   let cursor=from;
-  for(const x of timed){if(x.it.off)continue;const xs=x.it.type==='training'?x.s-30:x.s;if(xs>=FE)break;if(xs>cursor)html+=freeBlock(cursor,Math.min(xs,FE),Y);cursor=Math.max(cursor,x.e)}
+  for(const x of timed){if(x.it.off)continue;const xs=x.it.type==='training'?x.s-30:x.s;if(xs>=FE)break;if(xs>cursor)html+=freeBlock(cursor,Math.min(xs,FE),Y);cursor=Math.max(cursor,x.it.type==='training'?x.e+30:x.e)}
   if(cursor<FE)html+=freeBlock(cursor,FE,Y);
   const cl=[];let grp=[],gEnd=-1;
   for(const x of timed){if(x.s>=gEnd&&grp.length){cl.push(grp);grp=[]}grp.push(x);gEnd=Math.max(gEnd,x.e)}if(grp.length)cl.push(grp);
