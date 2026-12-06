@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05",
+ "updated": "2026-12-06",
  "info": "Nur Einheit, Datum und Uhrzeit – bewusst ohne Ort.",
  "events": [
   {
@@ -22,6 +22,13 @@
    "end": "20:30",
    "title": "Stock U16 1+P",
    "note": ""
+  },
+  {
+   "date": "2026-12-09",
+   "start": "17:30",
+   "end": "18:30",
+   "title": "Krafttraining",
+   "note": "jeden Mittwoch"
   },
   {
    "date": "2026-12-10",
